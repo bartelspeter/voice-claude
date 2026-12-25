@@ -13,9 +13,6 @@ Android only (built and tested for a Samsung Galaxy A54 with Anker Soundcore ear
 | `src/claude.ts` | Claude Messages API, streamed (`@anthropic-ai/sdk` + `expo/fetch`), with web search and a "spoken answers" system prompt. |
 | `src/tts.ts` | Speaks the reply sentence by sentence with Android's built-in TTS (`expo-speech`) while Claude is still writing. |
 | `src/conversation.ts` | Turn-taking: listen, think, speak, listen again. Ends after 30 s of silence. |
-| `src/network.ts` | Watches the native connectivity signal and runs the speed probe until the link is usable. |
-| `src/notes.ts` | Records voice notes while offline and hands the Deepgram transcript to a new chat once signal returns. |
-| `src/slack.ts`, `src/light-mode.ts` | Slack light-voice mode: reads an agent's thread aloud and posts your spoken reply. |
 
 ### Controls
 
@@ -23,21 +20,10 @@ Android only (built and tested for a Samsung Galaxy A54 with Anker Soundcore ear
 - **Long press while Claude is talking or thinking:** interrupt and listen.
 - **Long press while it's listening:** start over with a new chat.
 - **Say "stop", "bye", or "that's all"** (alone, or at the end of a sentence)**:** end. **Say "new chat":** start over.
-- **Long press while there is no signal:** start recording a note; press again to stop (3 min max).
 
-## Signal loss (trail runs)
+## Signal loss
 
-Weak signal only drops words. A full drop used to end the session; now:
-
-- **Claude-app mode:** walk mode's accessibility service watches connectivity. If the link dies while a Claude voice chat is live, it waits for the link to come back, runs a small speed probe against Cloudflare (latency under 1 s, 150 kbps down, 50 kbps up, every 30 s), plays two rising beeps and reopens the same chat in the Claude app, tapping voice mode again. After 20 minutes it gives up with three falling beeps: take the phone out and start over. Meanwhile whatever you were listening to before resumes on its own (Android audio focus). With no chat pending, one short pip after an outage means a new session could be started now.
-- **Voice Claude mode:** the conversation parks in "No signal, waiting…" with its history intact and resumes the same chat ("Back.") once the probe passes; an unanswered question is re-sent. Claude requests retry three times with backoff.
-- **Offline notes:** while there is no signal the earbud press records a note to the phone instead (double beep at start and stop). When the link is usable again the notes are transcribed with Deepgram and opened as a fresh chat: "Notes I took while offline: …". In Claude-app mode the text is shared into the Claude app and voice mode is started.
-
-Thresholds and intervals live in `SpeedProbe.kt` and `src/network.ts`.
-
-## Slack light-voice mode
-
-Local Claude Code agents post questions to Slack threads with a link button `voiceclaude://thread/<channel>/<ts>`. Tapping it (also from the lock screen) makes Voice Claude read the thread aloud ("Alice: …", last five messages) and ask "Your reply?". Say your answer and it is posted to the thread; say **skip**, **repeat**, or **open this in Claude** to hand the thread to a full Claude session. Links that arrive mid-conversation are queued with a pip and read once the chat ends. Needs a Slack token (scopes `chat:write`, `channels:history`/`groups:history`/`im:history`, optionally `users:read` and `channels:read`) and the Deepgram key in Settings.
+A dropped connection ends the chat with a short spoken "Lost the connection"; press the earbud again once you have signal. Claude requests retry three times with backoff first. (An automatic resume with speed probes, offline notes and beeps was tried and removed: it played loud tones in the pocket and sent earbud presses to the wrong place whenever Android briefly reported no internet.)
 
 ## Setup
 
@@ -53,10 +39,10 @@ npx eas-cli@latest build --profile development --platform android
 
 Then on the phone:
 
-1. Open Voice Claude and enter your Anthropic API key and Deepgram API key (stored in the Android keystore through `expo-secure-store`).
-2. Tap the banner, or go to **Settings > Apps > Choose default apps > Digital assistant app**, and pick **Voice Claude**.
+1. Open Voice Claude › **Settings**. Under **Earbud long press**, pick **Open the Claude app** (uses your Claude subscription) or **Talk in Voice Claude**; for the latter add your Anthropic and Deepgram keys under **API keys** (stored in the Android keystore through `expo-secure-store`). Changes apply immediately; there is no Save button.
+2. Go to **Settings > Apps > Choose default apps > Digital assistant app**, and pick **Voice Claude**.
 3. In the Soundcore app, make sure the right-earbud long press is set to **Voice assistant**.
-4. Tap **Allow** on the "Let Voice Claude run with the screen off" banner and accept the battery-optimisation exemption. Android only lets the microphone service start from a pocket when the app is exempt; without it the app lights the screen for a few seconds instead.
+4. In Settings › Audio, tap **Run with the screen off** and accept the battery-optimisation exemption. Android only lets the microphone service start from a pocket when the app is exempt; without it the app lights the screen for a few seconds instead.
 5. Long-press the earbud. The screen stays off and locked during the chat.
 
 ## Things to verify on the device

@@ -6,10 +6,7 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-  <!-- Network watcher and speed probe for resuming a voice chat after a signal drop. -->
-  <uses-permission android:name="android.permission.INTERNET" />
-  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-  <!-- Lights the screen when a resume reopens the Claude app from the background. -->
+  <!-- Lights the screen when a pocket start can't get the mic service going with the screen off. -->
   <uses-permission android:name="android.permission.WAKE_LOCK" />
   <!-- Lets the app ask to be exempt from battery optimisation, so the mic service may start from a pocket (screen off). -->
   <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
