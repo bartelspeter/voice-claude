@@ -1,7 +1,6 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { fetch } from 'expo/fetch';
 
-import VoiceAssistant from '../modules/voice-assistant';
 import { sleepInBackground } from './timers';
 
 // The Anthropic SDK's circular imports crash Metro's React Refresh at startup, so this
@@ -19,7 +18,7 @@ const RETRY_DELAYS_MS = [1_000, 2_000, 4_000];
 
 export type ReplyOutcome = 'done' | 'refused' | 'aborted';
 
-/** The request could not reach the API (or the device is offline): the caller should wait for signal. */
+/** The request could not reach the API, typically for lack of signal. */
 export class ClaudeNetworkError extends Error {}
 
 class HttpError extends Error {
@@ -49,7 +48,6 @@ export class ClaudeChat {
   constructor(
     private apiKey: string,
     private model = 'claude-opus-5-5',
-    private isOnline: () => boolean = () => VoiceAssistant.isOnline(),
   ) {}
 
   reset() {
@@ -58,7 +56,7 @@ export class ClaudeChat {
 
   /**
    * Sends one user turn and streams the reply text through onText. Network failures, 5xx and
-   * overloaded responses are retried with backoff while the device is online; a retry re-sends the
+   * overloaded responses are retried with backoff; a retry re-sends the
    * same turn. A turn that gets no reply is dropped from the history again, so re-sending it later
    * (after a signal drop) does not duplicate it.
    */
@@ -83,9 +81,9 @@ export class ClaudeChat {
         } catch (error) {
           if (controller.signal.aborted) return 'aborted';
           // Once some of the reply has been spoken a retry would repeat it; let the caller decide.
-          const canRetry = !reply && isRetryable(error) && attempt < RETRY_DELAYS_MS.length && this.isOnline();
+          const canRetry = !reply && isRetryable(error) && attempt < RETRY_DELAYS_MS.length;
           if (!canRetry) {
-            if (isNetworkFailure(error) || !this.isOnline()) throw new ClaudeNetworkError(String(error));
+            if (isNetworkFailure(error)) throw new ClaudeNetworkError(String(error));
             throw error;
           }
           await sleepInBackground(RETRY_DELAYS_MS[attempt], controller.signal);

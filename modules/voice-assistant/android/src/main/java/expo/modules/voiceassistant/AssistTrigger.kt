@@ -2,6 +2,8 @@ package expo.modules.voiceassistant
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
+import android.util.Log
 
 /**
  * Hand-off point between the Android assistant entry points and JS.
@@ -11,9 +13,17 @@ object AssistTrigger {
   @Volatile private var pending = false
   @Volatile var listener: (() -> Unit)? = null
 
+  @Volatile private var lastFiredAt = 0L
+
   fun fire(context: Context, launch: (Intent) -> Unit) {
-    // A press means the user is starting fresh, online or not.
-    SessionResume.onNewChat("earbud press")
+    // One long press can arrive through more than one entry point (voice command intent and
+    // assistant session). A second fire would restart the tap flow mid-way, so drop it.
+    val now = SystemClock.elapsedRealtime()
+    if (now - lastFiredAt < DEBOUNCE_MS) {
+      Log.i("VoiceClaude", "Duplicate earbud trigger ignored")
+      return
+    }
+    lastFiredAt = now
     if (EarbudTarget.openClaudeAppIfTarget(context, launch)) return
     pending = true
     listener?.invoke()
@@ -28,4 +38,6 @@ object AssistTrigger {
     pending = false
     return wasPending
   }
+
+  private const val DEBOUNCE_MS = 1_500L
 }

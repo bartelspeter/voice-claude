@@ -7,7 +7,6 @@ export default {
     "name": IS_DEV ? "Voice Claude (Dev)" : "Voice Claude",
     "slug": "voice-claude",
     "version": "1.0.0",
-    "scheme": "voiceclaude",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",

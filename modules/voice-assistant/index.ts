@@ -3,26 +3,8 @@ import { NativeModule, requireNativeModule } from 'expo';
 /** 'voice-claude' runs the conversation here; 'claude-app' hands off to the official Claude app. */
 export type EarbudTarget = 'voice-claude' | 'claude-app';
 
-/** Earbud cues played natively (no asset files): see `playTone`. */
-export type ToneKind = 'back' | 'gaveUp' | 'pip' | 'note';
-
-/** Result of the link quality check behind `probeNetwork`. */
-export type NetworkProbe = {
-  /** True when latency, download and upload all met the voice-chat thresholds. */
-  ok: boolean;
-  /** Round trip to Cloudflare in milliseconds; -1 if it never answered. */
-  latencyMs: number;
-  downKbps: number;
-  upKbps: number;
-};
-
 type VoiceAssistantEvents = {
   onAssistTrigger: () => void;
-  /**
-   * Validated internet came or went. Sent on every transition while something listens
-   * (walk mode on, or a JS subscriber), plus once with the current state on subscribe.
-   */
-  onNetworkChange: (payload: { online: boolean }) => void;
   /** A timer armed with `startTimer` ran out (never sent for a cancelled or re-armed id). */
   onTimer: (payload: { id: string }) => void;
   /**
@@ -89,22 +71,9 @@ declare class VoiceAssistantModule extends NativeModule<VoiceAssistantEvents> {
   requestIgnoreBatteryOptimizations(): void;
   /** Routes recording to the Bluetooth headset mic. Returns false if no headset mic is available. */
   setBluetoothMic(enabled: boolean): boolean;
-  /**
-   * Hands text to the official Claude app as the opening message of a new chat (share intent,
-   * clipboard fallback) and arms the voice tap. Returns false only if the app isn't installed.
-   */
-  sendToClaudeApp(text: string): boolean;
-  /** Plays a short earbud cue; see `ToneKind`. */
-  playTone(kind: ToneKind): void;
-  /** Validated internet per the OS; see `probeNetwork` for whether the link is actually usable. */
-  isOnline(): boolean;
-  /** Measures the link against Cloudflare. Never rejects; `ok` is false when offline or too slow. */
-  probeNetwork(): Promise<NetworkProbe>;
   /** Transient may-duck audio focus, held until `abandonAudioFocus`. */
   requestAudioFocus(): boolean;
   abandonAudioFocus(): void;
-  /** True while walk mode is waiting for signal to reopen a Claude voice chat that a drop ended. */
-  isResumePending(): boolean;
   /**
    * Arms a timer on the Android main looper that fires `onTimer` with `id` after `delayMs`.
    * Exists because React Native pauses every JS setTimeout/setInterval while the activity is
